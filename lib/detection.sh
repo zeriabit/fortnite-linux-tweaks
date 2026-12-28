@@ -106,6 +106,8 @@ detect_system() {
     echo
     detect_gpu
     echo
+    detect_gpu_vendors
+    echo
     detect_memory
     echo
     detect_desktop
@@ -116,4 +118,64 @@ detect_system() {
 
     echo
     echo "Detection complete. No changes made."
+}
+
+detect_gpu_vendors() {
+    echo "=== GPU VENDOR DETAILS ==="
+
+    local device vendor name driver
+    local found=0
+
+    for device in /sys/class/drm/card[0-9]*/device; do
+        [[ -e "$device/vendor" ]] || continue
+
+        vendor="$(<"$device/vendor")"
+        name="Unknown"
+
+        case "$vendor" in
+            0x8086) name="Intel" ;;
+            0x1002) name="AMD" ;;
+            0x10de) name="NVIDIA" ;;
+        esac
+
+        driver="Not exposed"
+        if [[ -L "$device/driver" ]]; then
+            driver="$(basename "$(readlink -f "$device/driver")")"
+        fi
+
+        printf 'Vendor: %s (%s)\n' "$name" "$vendor"
+        printf 'Driver: %s\n' "$driver"
+
+        case "$vendor" in
+            0x8086)
+                if [[ -r "$device/gt_cur_freq_mhz" ]]; then
+                    printf 'Current GPU frequency: %s MHz\n' \
+                        "$(<"$device/gt_cur_freq_mhz")"
+                else
+                    echo "GPU frequency telemetry: unavailable"
+                fi
+                ;;
+            0x1002)
+                if [[ -d "$device/hwmon" ]]; then
+                    echo "GPU hwmon telemetry: available"
+                else
+                    echo "GPU hwmon telemetry: unavailable"
+                fi
+                ;;
+            0x10de)
+                if command -v nvidia-smi >/dev/null 2>&1; then
+                    echo "NVIDIA monitoring: nvidia-smi available"
+                else
+                    echo "NVIDIA monitoring: nvidia-smi unavailable"
+                fi
+                ;;
+        esac
+
+        echo
+        found=1
+    done
+
+    if (( ! found )); then
+        echo "No GPU devices found through DRM sysfs."
+    fi
 }
