@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+
+source "$PROJECT_ROOT/lib/detection.sh"
+
 APP_NAME="Fortnite Linux Tweaks"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/fortnite-linux-tweaks"
 BACKUP_DIR="$CONFIG_DIR/backups"
@@ -18,7 +23,9 @@ usage() {
 Fortnite Linux Tweaks
 
 Usage:
-  fortnite-linux-tweaks.sh info       Show hardware and gaming-tool information
+  fortnite-linux-tweaks.sh detect     Detect hardware and system information\n  fortnite-linux-tweaks.sh info       Show hardware and gaming-tool information
+  fortnite-linux-tweaks.sh gamemode   Check GameMode installation and status
+  fortnite-linux-tweaks.sh run        Run a command with GameMode when available
   fortnite-linux-tweaks.sh backup     Back up Fortnite's GameUserSettings.ini
   fortnite-linux-tweaks.sh launcher   Create a safe optional launch wrapper
   fortnite-linux-tweaks.sh restore    Restore the newest saved config backup
@@ -39,6 +46,34 @@ info() {
   echo "=== CPU ==="
   if have lscpu; then lscpu | grep -E 'Model name|CPU\(s\)|Thread|Core|MHz' | head -n 8; else echo "lscpu not installed"; fi
   echo
+  echo "=== Memory ==="
+  if have free; then
+    free -h
+  else
+    echo "free command not installed"
+  fi
+
+  echo
+  echo "=== CPU power settings ==="
+  if [[ -r /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor ]]; then
+    echo "Governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)"
+  else
+    echo "Governor: unavailable"
+  fi
+
+  if [[ -r /sys/devices/system/cpu/intel_pstate/no_turbo ]]; then
+    if [[ "$(cat /sys/devices/system/cpu/intel_pstate/no_turbo)" == "0" ]]; then
+      echo "Intel Turbo Boost: enabled"
+    else
+      echo "Intel Turbo Boost: disabled"
+    fi
+  fi
+
+  if have powerprofilesctl; then
+    echo "Power profile: $(powerprofilesctl get 2>/dev/null || echo unknown)"
+  fi
+
+  echo
   echo "=== GPU ==="
   if have lspci; then lspci -nnk | grep -A3 -Ei 'VGA compatible|3D controller|Display controller' || true; else echo "lspci not installed"; fi
   echo
@@ -55,6 +90,46 @@ info() {
   else
     echo "Not found at the default path."
     echo "Set FORTNITE_GAMEUSERSETTINGS if your install uses another location."
+  fi
+}
+
+
+gamemode_status() {
+  echo "=== GameMode ==="
+
+  if ! have gamemoderun; then
+    echo "GameMode: Not installed"
+    return 1
+  fi
+
+  echo "GameMode executable: $(command -v gamemoderun)"
+
+  if have systemctl && systemctl --user is-active --quiet gamemoded; then
+    echo "Daemon: Running"
+  else
+    echo "Daemon: Not active or unavailable"
+  fi
+
+  if have gamemoded; then
+    printf "Session status: "
+    gamemoded -s 2>/dev/null || echo "Unable to query status"
+  else
+    echo "gamemoded command not found"
+  fi
+}
+
+run_game() {
+  if [[ $# -eq 0 ]]; then
+    echo "Usage: $0 run <command> [arguments...]"
+    return 2
+  fi
+
+  if have gamemoderun; then
+    log "Launching command through GameMode: $*"
+    exec gamemoderun "$@"
+  else
+    log "GameMode not found. Launching normally: $*"
+    exec "$@"
   fi
 }
 
@@ -109,7 +184,10 @@ restore_config() {
 }
 
 case "${1:-help}" in
+  detect) detect_system ;;
   info) info ;;
+  gamemode) gamemode_status ;;
+  run) shift; run_game "$@" ;;
   backup) backup_config ;;
   launcher) create_launcher ;;
   restore) restore_config ;;
