@@ -7,9 +7,11 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 source "$PROJECT_ROOT/lib/detection.sh"
 source "$PROJECT_ROOT/modules/cpu.sh"
 source "$PROJECT_ROOT/modules/cpu-actions.sh"
+source "$PROJECT_ROOT/modules/epp-actions.sh"
 
 APP_NAME="Fortnite Linux Tweaks"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/fortnite-linux-tweaks"
+EPP_BACKUP="${EPP_BACKUP:-$CONFIG_DIR/epp.backup}"
 BACKUP_DIR="$CONFIG_DIR/backups"
 CPU_PROFILE_BACKUP="$CONFIG_DIR/cpu-power-profile.backup"
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/fortnite-linux-tweaks"
@@ -32,6 +34,8 @@ Usage:
   fortnite-linux-tweaks.sh recommend Show CPU recommendations
   fortnite-linux-tweaks.sh apply      Review and apply an approved CPU tweak
   fortnite-linux-tweaks.sh rollback   Restore the saved CPU power profile
+  fortnite-linux-tweaks.sh epp        Review and apply EPP optimisation
+  fortnite-linux-tweaks.sh epp-rollback Restore saved EPP preferences
   fortnite-linux-tweaks.sh gamemode   Check GameMode installation and status
   fortnite-linux-tweaks.sh run        Run a command with GameMode when available
   fortnite-linux-tweaks.sh backup     Back up Fortnite's GameUserSettings.ini
@@ -197,6 +201,8 @@ case "${1:-help}" in
   recommend) cpu_recommendations ;;
   apply) cpu_apply ;;
   rollback) cpu_rollback ;;
+  epp) epp_apply ;;
+  epp-rollback) epp_rollback ;;
   info) info ;;
   gamemode) gamemode_status ;;
   run) shift; run_game "$@" ;;

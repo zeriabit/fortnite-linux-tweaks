@@ -123,13 +123,15 @@ detect_system() {
 detect_gpu_vendors() {
     echo "=== GPU VENDOR DETAILS ==="
 
-    local device vendor name driver file found=0
+    local card device vendor name driver file value found=0
 
-    for device in /sys/class/drm/card[0-9]*/device; do
-        [[ -r "$device/vendor" ]] || continue
+    for card in /sys/class/drm/card[0-9]*; do
+        [[ -e "$card/device/vendor" ]] || continue
 
+        device="$card/device"
         vendor="$(<"$device/vendor")"
         name="Unknown"
+        found=1
 
         case "$vendor" in
             0x8086) name="Intel" ;;
@@ -142,35 +144,63 @@ detect_gpu_vendors() {
             driver="$(basename "$(readlink -f "$device/driver")")"
         fi
 
-        printf 'Vendor: %s (%s)\n' "$name" "$vendor"
-        printf 'Driver: %s\n' "$driver"
+        printf 'GPU: %s\n' "$name"
+        printf 'Vendor ID: %s\n' "$vendor"
+        printf 'DRM device: %s\n' "$(basename "$card")"
+        printf 'Active driver: %s\n' "$driver"
 
         case "$vendor" in
             0x8086)
-                for file in gt_cur_freq_mhz gt_act_freq_mhz gt_max_freq_mhz gt_boost_freq_mhz; do
-                    if [[ -r "$device/$file" ]]; then
-                        printf '%s: %s MHz\n' "$file" "$(<"$device/$file")"
+                echo "Intel GPU telemetry:"
+                for file in gt_cur_freq_mhz gt_act_freq_mhz \
+                            gt_max_freq_mhz gt_boost_freq_mhz; do
+                    if [[ -r "$card/$file" ]]; then
+                        printf '  %s: %s MHz\n' "$file" "$(<"$card/$file")"
+                    elif [[ -r "$device/$file" ]]; then
+                        printf '  %s: %s MHz\n' "$file" "$(<"$device/$file")"
                     else
-                        printf '%s: unavailable\n' "$file"
+                        printf '  %s: unavailable\n' "$file"
                     fi
                 done
                 ;;
+
             0x1002)
-                [[ -d "$device/hwmon" ]] \
-                    && echo "AMD hwmon telemetry: available" \
-                    || echo "AMD hwmon telemetry: unavailable"
+                echo "AMD GPU telemetry:"
+                local hwmon_found=0
+                for file in "$device"/hwmon/hwmon*; do
+                    [[ -d "$file" ]] || continue
+                    hwmon_found=1
+                    echo "  hwmon interface: available"
+                    break
+                done
+                (( hwmon_found )) || echo "  hwmon interface: unavailable"
+
+                for file in power_dpm_state power_dpm_force_performance_level; do
+                    if [[ -r "$device/$file" ]]; then
+                        printf '  %s: %s\n' "$file" "$(<"$device/$file")"
+                    fi
+                done
                 ;;
+
             0x10de)
+                echo "NVIDIA monitoring:"
                 if command -v nvidia-smi >/dev/null 2>&1; then
-                    echo "NVIDIA monitoring: nvidia-smi available"
+                    if value="$(nvidia-smi --query-gpu=name,driver_version \
+                        --format=csv,noheader 2>/dev/null)"; then
+                        printf '  %s\n' "$value"
+                    else
+                        echo "  nvidia-smi installed, but driver communication failed"
+                    fi
                 else
-                    echo "NVIDIA monitoring: nvidia-smi unavailable"
+                    echo "  nvidia-smi unavailable"
                 fi
+                ;;
+            *)
+                echo "No vendor-specific telemetry support yet."
                 ;;
         esac
 
         echo
-        found=1
     done
 
     if (( ! found )); then
