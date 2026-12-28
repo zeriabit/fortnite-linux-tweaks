@@ -123,11 +123,10 @@ detect_system() {
 detect_gpu_vendors() {
     echo "=== GPU VENDOR DETAILS ==="
 
-    local device vendor name driver
-    local found=0
+    local device vendor name driver file found=0
 
     for device in /sys/class/drm/card[0-9]*/device; do
-        [[ -e "$device/vendor" ]] || continue
+        [[ -r "$device/vendor" ]] || continue
 
         vendor="$(<"$device/vendor")"
         name="Unknown"
@@ -148,19 +147,18 @@ detect_gpu_vendors() {
 
         case "$vendor" in
             0x8086)
-                if [[ -r "$device/gt_cur_freq_mhz" ]]; then
-                    printf 'Current GPU frequency: %s MHz\n' \
-                        "$(<"$device/gt_cur_freq_mhz")"
-                else
-                    echo "GPU frequency telemetry: unavailable"
-                fi
+                for file in gt_cur_freq_mhz gt_act_freq_mhz gt_max_freq_mhz gt_boost_freq_mhz; do
+                    if [[ -r "$device/$file" ]]; then
+                        printf '%s: %s MHz\n' "$file" "$(<"$device/$file")"
+                    else
+                        printf '%s: unavailable\n' "$file"
+                    fi
+                done
                 ;;
             0x1002)
-                if [[ -d "$device/hwmon" ]]; then
-                    echo "GPU hwmon telemetry: available"
-                else
-                    echo "GPU hwmon telemetry: unavailable"
-                fi
+                [[ -d "$device/hwmon" ]] \
+                    && echo "AMD hwmon telemetry: available" \
+                    || echo "AMD hwmon telemetry: unavailable"
                 ;;
             0x10de)
                 if command -v nvidia-smi >/dev/null 2>&1; then

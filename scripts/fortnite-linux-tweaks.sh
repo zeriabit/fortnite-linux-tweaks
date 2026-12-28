@@ -5,10 +5,13 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
 source "$PROJECT_ROOT/lib/detection.sh"
+source "$PROJECT_ROOT/modules/cpu.sh"
+source "$PROJECT_ROOT/modules/cpu-actions.sh"
 
 APP_NAME="Fortnite Linux Tweaks"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/fortnite-linux-tweaks"
 BACKUP_DIR="$CONFIG_DIR/backups"
+CPU_PROFILE_BACKUP="$CONFIG_DIR/cpu-power-profile.backup"
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/fortnite-linux-tweaks"
 LOG_FILE="$LOG_DIR/tweaks.log"
 GAMEUSERSETTINGS="${FORTNITE_GAMEUSERSETTINGS:-$HOME/.local/share/com.epicgames.eglv2/compat/compatdata/Fortnite/pfx/drive_c/users/steamuser/AppData/Local/FortniteGame/Saved/Config/WindowsClient/GameUserSettings.ini}"
@@ -23,7 +26,12 @@ usage() {
 Fortnite Linux Tweaks
 
 Usage:
-  fortnite-linux-tweaks.sh detect     Detect hardware and system information\n  fortnite-linux-tweaks.sh info       Show hardware and gaming-tool information
+  fortnite-linux-tweaks.sh detect     Detect hardware and system information
+  fortnite-linux-tweaks.sh info       Show hardware and gaming-tool information
+  fortnite-linux-tweaks.sh cpu        Show CPU diagnostics
+  fortnite-linux-tweaks.sh recommend Show CPU recommendations
+  fortnite-linux-tweaks.sh apply      Review and apply an approved CPU tweak
+  fortnite-linux-tweaks.sh rollback   Restore the saved CPU power profile
   fortnite-linux-tweaks.sh gamemode   Check GameMode installation and status
   fortnite-linux-tweaks.sh run        Run a command with GameMode when available
   fortnite-linux-tweaks.sh backup     Back up Fortnite's GameUserSettings.ini
@@ -185,6 +193,10 @@ restore_config() {
 
 case "${1:-help}" in
   detect) detect_system ;;
+  cpu) cpu_inspect ;;
+  recommend) cpu_recommendations ;;
+  apply) cpu_apply ;;
+  rollback) cpu_rollback ;;
   info) info ;;
   gamemode) gamemode_status ;;
   run) shift; run_game "$@" ;;
