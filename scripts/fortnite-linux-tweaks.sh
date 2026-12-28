@@ -8,6 +8,7 @@ source "$PROJECT_ROOT/lib/detection.sh"
 source "$PROJECT_ROOT/modules/cpu.sh"
 source "$PROJECT_ROOT/modules/cpu-actions.sh"
 source "$PROJECT_ROOT/modules/epp-actions.sh"
+source "$PROJECT_ROOT/modules/gpu.sh"
 
 APP_NAME="Fortnite Linux Tweaks"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/fortnite-linux-tweaks"
@@ -31,6 +32,8 @@ Usage:
   fortnite-linux-tweaks.sh detect     Detect hardware and system information
   fortnite-linux-tweaks.sh info       Show hardware and gaming-tool information
   fortnite-linux-tweaks.sh cpu        Show CPU diagnostics
+  fortnite-linux-tweaks.sh gpu        Show GPU diagnostics
+  fortnite-linux-tweaks.sh gpu-recommend Show GPU recommendations
   fortnite-linux-tweaks.sh recommend Show CPU recommendations
   fortnite-linux-tweaks.sh apply      Review and apply an approved CPU tweak
   fortnite-linux-tweaks.sh rollback   Restore the saved CPU power profile
@@ -198,6 +201,8 @@ restore_config() {
 case "${1:-help}" in
   detect) detect_system ;;
   cpu) cpu_inspect ;;
+  gpu) gpu_inspect ;;
+  gpu-recommend) gpu_recommendations ;;
   recommend) cpu_recommendations ;;
   apply) cpu_apply ;;
   rollback) cpu_rollback ;;

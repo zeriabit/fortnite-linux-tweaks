@@ -3,7 +3,7 @@
 cpu_detect_governors() {
     echo "=== AVAILABLE CPU GOVERNORS ==="
 
-    local file="/sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors"
+    local file="$CPU_SYSFS_ROOT/cpu0/cpufreq/scaling_available_governors"
 
     if [[ -r "$file" ]]; then
         cat "$file"
@@ -16,7 +16,7 @@ cpu_detect_current_governor() {
     echo
     echo "=== CURRENT CPU GOVERNOR ==="
 
-    local file="/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
+    local file="$CPU_SYSFS_ROOT/cpu0/cpufreq/scaling_governor"
 
     if [[ -r "$file" ]]; then
         cat "$file"
@@ -32,7 +32,7 @@ cpu_detect_epp() {
     local found=0
     local file
 
-    for file in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+    for file in $CPU_SYSFS_ROOT/cpu*/cpufreq/energy_performance_preference; do
         [[ -r "$file" ]] || continue
 
         printf '%s: %s\n' \
@@ -50,7 +50,7 @@ cpu_detect_frequency_driver() {
     echo
     echo "=== CPU FREQUENCY DRIVER ==="
 
-    local file="/sys/devices/system/cpu/cpu0/cpufreq/scaling_driver"
+    local file="$CPU_SYSFS_ROOT/cpu0/cpufreq/scaling_driver"
 
     if [[ -r "$file" ]]; then
         cat "$file"
@@ -74,8 +74,8 @@ cpu_detect_turbo() {
     echo
     echo "=== CPU TURBO STATUS ==="
 
-    local intel="/sys/devices/system/cpu/intel_pstate/no_turbo"
-    local boost="/sys/devices/system/cpu/cpufreq/boost"
+    local intel="$CPU_SYSFS_ROOT/intel_pstate/no_turbo"
+    local boost="$CPU_SYSFS_ROOT/cpufreq/boost"
 
     if [[ -r "$intel" ]]; then
         if [[ "$(<"$intel")" == "0" ]]; then
@@ -126,8 +126,8 @@ cpu_recommendations() {
     echo " CPU PERFORMANCE RECOMMENDATIONS"
     echo "=================================="
 
-    local epp_file="/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference"
-    local governor_file="/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
+    local epp_file="$CPU_SYSFS_ROOT/cpu0/cpufreq/energy_performance_preference"
+    local governor_file="$CPU_SYSFS_ROOT/cpu0/cpufreq/scaling_governor"
     local epp governor profile
 
     epp="$(cpu_read_value "$epp_file")"
@@ -140,7 +140,7 @@ cpu_recommendations() {
         echo "Recommendation: No change needed."
     elif [[ -r "$epp_file" ]] &&
          grep -qw performance \
-         /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_available_preferences 2>/dev/null; then
+         $CPU_SYSFS_ROOT/cpu0/cpufreq/energy_performance_available_preferences 2>/dev/null; then
         echo "Status: Not set to performance."
         echo "Recommendation: Consider performance mode."
         echo "Potential effect: Requests a more performance-oriented CPU power policy."
@@ -154,7 +154,7 @@ cpu_recommendations() {
     echo "Current governor: $governor"
 
     if [[ "$governor" == "powersave" ]] &&
-       [[ "$(cpu_read_value /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver)" == "intel_pstate" ]]; then
+       [[ "$(cpu_read_value $CPU_SYSFS_ROOT/cpu0/cpufreq/scaling_driver)" == "intel_pstate" ]]; then
         echo "Recommendation: Keep the current governor."
         echo "Reason: Intel P-state can boost dynamically, and EPP controls its performance preference."
     elif [[ "$governor" == "performance" ]]; then
