@@ -9,6 +9,8 @@ source "$PROJECT_ROOT/modules/cpu.sh"
 source "$PROJECT_ROOT/modules/cpu-actions.sh"
 source "$PROJECT_ROOT/modules/epp-actions.sh"
 source "$PROJECT_ROOT/modules/gpu.sh"
+source "$PROJECT_ROOT/modules/memory.sh"
+source "$PROJECT_ROOT/modules/gamemode.sh"
 
 APP_NAME="Fortnite Linux Tweaks"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/fortnite-linux-tweaks"
@@ -214,6 +216,9 @@ case "${1:-help}" in
   backup) backup_config ;;
   launcher) create_launcher ;;
   restore) restore_config ;;
+  memory) memory_inspect ;;
+  memory-recommend) memory_recommendations ;;
+  gamemode-recommend) gamemode_recommendations ;;
   help|-h|--help) usage ;;
   *) usage >&2; exit 2 ;;
 esac

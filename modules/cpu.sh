@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+CPU_SYSFS_ROOT="${CPU_SYSFS_ROOT:-/sys/devices/system/cpu}"
 
 cpu_detect_governors() {
     echo "=== AVAILABLE CPU GOVERNORS ==="
@@ -94,21 +95,54 @@ cpu_detect_turbo() {
     fi
 }
 
+
 cpu_inspect() {
     echo "=================================="
-    echo " CPU Performance Diagnostics"
+    echo " CPU CONFIGURATION"
     echo "=================================="
 
-    cpu_detect_governors
-    cpu_detect_current_governor
-    cpu_detect_epp
-    cpu_detect_frequency_driver
-    cpu_detect_power_profile
-    cpu_detect_turbo
+    local governors_file="$CPU_SYSFS_ROOT/cpu0/cpufreq/scaling_available_governors"
+    local governor_file="$CPU_SYSFS_ROOT/cpu0/cpufreq/scaling_governor"
+    local driver_file="$CPU_SYSFS_ROOT/cpu0/cpufreq/scaling_driver"
+
+    echo "Available governors: $(cpu_read_value "$governors_file")"
+    echo "Current governor: $(cpu_read_value "$governor_file")"
+
+    local epp_file
+    epp_file="$CPU_SYSFS_ROOT/cpu0/cpufreq/energy_performance_preference"
+    echo "Energy performance preference: $(cpu_read_value "$epp_file")"
+
+    echo "Frequency driver: $(cpu_read_value "$driver_file")"
+
+    if command -v powerprofilesctl >/dev/null 2>&1; then
+        echo "Power profile: $(powerprofilesctl get 2>/dev/null || echo unavailable)"
+    else
+        echo "Power profile: unavailable"
+    fi
+
+    local intel="$CPU_SYSFS_ROOT/intel_pstate/no_turbo"
+    local boost="$CPU_SYSFS_ROOT/cpufreq/boost"
+
+    if [[ -r "$intel" ]]; then
+        if [[ "$(<"$intel")" == "0" ]]; then
+            echo "Turbo status: enabled"
+        else
+            echo "Turbo status: disabled"
+        fi
+    elif [[ -r "$boost" ]]; then
+        if [[ "$(<"$boost")" == "1" ]]; then
+            echo "Turbo status: enabled"
+        else
+            echo "Turbo status: disabled"
+        fi
+    else
+        echo "Turbo status: unavailable"
+    fi
 
     echo
     echo "CPU inspection complete. No changes made."
 }
+
 
 cpu_read_value() {
     local file="$1"
