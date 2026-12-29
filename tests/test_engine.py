@@ -22,7 +22,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(args[0][0], "bash")
         self.assertEqual(args[0][-1], "cpu")
         self.assertFalse(kwargs.get("shell", False))
-        self.assertEqual(kwargs["input"], None)
+        self.assertIsNone(kwargs["input"])
 
     @patch("app.core.engine.subprocess.run")
     def test_run_raises_on_nonzero_exit(self, run):
@@ -32,9 +32,9 @@ class EngineTests(unittest.TestCase):
         with self.assertRaisesRegex(engine.EngineError, "permission denied"):
             self.client.run("cpu")
 
+    @patch("shutil.which", return_value="/usr/bin/sensors")
     @patch("app.core.engine.subprocess.run")
-    @patch("app.core.engine.which", return_value="/usr/bin/sensors")
-    def test_system_tool_uses_argument_list(self, which, run):
+    def test_system_tool_uses_argument_list(self, run, which):
         run.return_value = subprocess.CompletedProcess(
             args=[], returncode=0, stdout="CPU temperature: 45 C", stderr=""
         )
@@ -42,7 +42,7 @@ class EngineTests(unittest.TestCase):
         self.assertIn("45 C", result)
         self.assertEqual(run.call_args.args[0], ["sensors"])
 
-    @patch("app.core.engine.which", return_value=None)
+    @patch("shutil.which", return_value=None)
     def test_missing_system_tool_is_reported(self, which):
         self.assertEqual(
             self.client.run_system_tool("sensors"),
