@@ -51,13 +51,13 @@ declare -F cpu_recommendations >/dev/null ||
     fail "cpu_recommendations function missing"
 pass "CPU recommendations function exists"
 
-# Test Intel CPU inspection.
+# Test Intel CPU inspection against the current module output.
 inspection="$(cpu_inspect)"
 
-assert_contains "$inspection" "performance powersave"
-assert_contains "$inspection" "=== CURRENT CPU GOVERNOR ==="
-assert_contains "$inspection" "intel_pstate"
-assert_contains "$inspection" "Intel Turbo Boost: enabled"
+assert_contains "$inspection" "Available governors: performance powersave"
+assert_contains "$inspection" "Current governor: powersave"
+assert_contains "$inspection" "Frequency driver: intel_pstate"
+assert_contains "$inspection" "Turbo status: enabled"
 pass "Intel CPU inspection"
 
 # Test Intel recommendations.
@@ -83,9 +83,9 @@ mkdir -p "$CPU_SYSFS_ROOT"
 
 missing_output="$(cpu_inspect)"
 
-assert_contains "$missing_output" "Governor information unavailable"
-assert_contains "$missing_output" "EPP information unavailable"
-assert_contains "$missing_output" "Turbo/boost status unavailable"
+assert_contains "$missing_output" "Current governor: unavailable"
+assert_contains "$missing_output" "Energy performance preference: unavailable"
+assert_contains "$missing_output" "Turbo status: unavailable"
 pass "Missing CPU information handled safely"
 
 echo
