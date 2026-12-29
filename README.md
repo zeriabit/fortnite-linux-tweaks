@@ -30,7 +30,7 @@ before it is automated.
 ## Install
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/fortnite-linux-tweaks.git
+git clone https://github.com/zeriabit/fortnite-linux-tweaks.git
 cd fortnite-linux-tweaks
 chmod +x scripts/fortnite-linux-tweaks.sh
 ```
