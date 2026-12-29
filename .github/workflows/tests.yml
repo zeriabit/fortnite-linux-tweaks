@@ -36,6 +36,7 @@ jobs:
           from app.main import MainWindow
 
           app = QApplication([])
+          MainWindow.run_page_task = lambda self, page_name: None
           window = MainWindow()
           assert window.pages.count() == 10
           window.close()
