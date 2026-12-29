@@ -457,6 +457,13 @@ class MainWindow(QMainWindow):
         if widgets.get("backup"):
             widgets["backup"].setEnabled(True)
             widgets["restore"].setEnabled(True)
+        worker.deleteLater()
+
+    def closeEvent(self, event):
+        # Let active subprocess-backed tasks exit before Qt destroys their threads.
+        for worker in list(self.workers.values()):
+            worker.wait(50000)
+        super().closeEvent(event)
 
     def create_backup(self):
         self.start_task(
