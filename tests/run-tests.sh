@@ -26,6 +26,20 @@ for test_file in "$TEST_DIR"/test-*.sh; do
     echo
 done
 
+if command -v python3 >/dev/null 2>&1; then
+    echo "Running: Python engine unit tests"
+    if (cd "$ROOT" && python3 -m unittest discover -s tests -p 'test_*.py' -v); then
+        ((passed += 1))
+        echo "PASS: Python engine unit tests"
+    else
+        ((failed += 1))
+        echo "FAIL: Python engine unit tests"
+    fi
+else
+    echo "SKIP: Python engine unit tests (python3 not found)"
+fi
+
+echo
 echo "=== TEST SUMMARY ==="
 echo "Passed: $passed"
 echo "Failed: $failed"
@@ -34,4 +48,4 @@ if (( failed > 0 )); then
     exit 1
 fi
 
-echo "All test files passed."
+echo "All available test files passed."
