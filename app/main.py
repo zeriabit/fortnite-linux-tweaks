@@ -167,7 +167,7 @@ class MainWindow(QMainWindow):
         self.engine = Engine()
         self.nav_buttons = []
         self.page_widgets = {}
-        self.workers = set()
+        self.workers = {}
         self.pages = QStackedWidget()
 
         self.build_ui()
@@ -418,15 +418,21 @@ class MainWindow(QMainWindow):
             widgets["backup"].setEnabled(False)
             widgets["restore"].setEnabled(False)
 
+        existing = self.workers.get(page_name)
+        if existing is not None and existing.isRunning():
+            return
+
         worker = EngineWorker(task, self)
-        self.workers.add(worker)
+        self.workers[page_name] = worker
         worker.succeeded.connect(
             lambda result, page=page_name: self.task_succeeded(page, result)
         )
         worker.failed.connect(
             lambda error, page=page_name: self.task_failed(page, error)
         )
-        worker.finished.connect(lambda current=worker: self.worker_finished(current))
+        worker.finished.connect(
+            lambda current=worker, page=page_name: self.worker_finished(page, current)
+        )
         worker.start()
 
     def task_succeeded(self, page_name, result):
@@ -439,16 +445,18 @@ class MainWindow(QMainWindow):
         widgets["status"].setText("INSPECTION FAILED")
         widgets["output"].setPlainText(error)
 
-    def worker_finished(self, worker):
-        self.workers.discard(worker)
-        # Re-enable controls only after the task has fully exited.
-        for widgets in self.page_widgets.values():
-            widgets["refresh"].setEnabled(True)
-            if widgets.get("recommendation"):
-                widgets["recommendation"].setEnabled(True)
-            if widgets.get("backup"):
-                widgets["backup"].setEnabled(True)
-                widgets["restore"].setEnabled(True)
+    def worker_finished(self, page_name, worker):
+        if self.workers.get(page_name) is worker:
+            self.workers.pop(page_name, None)
+
+        # Only re-enable controls for the page whose worker has exited.
+        widgets = self.page_widgets[page_name]
+        widgets["refresh"].setEnabled(True)
+        if widgets.get("recommendation"):
+            widgets["recommendation"].setEnabled(True)
+        if widgets.get("backup"):
+            widgets["backup"].setEnabled(True)
+            widgets["restore"].setEnabled(True)
 
     def create_backup(self):
         self.start_task(
